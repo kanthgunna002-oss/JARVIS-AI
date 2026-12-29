@@ -1,3 +1,11 @@
 streamlit
+pandas
+plotly
+edge-tts
+streamlit-autorefresh
 python-dotenv
 growwapi
+ta
+yfinance
+feedparser
+pyttsx3
