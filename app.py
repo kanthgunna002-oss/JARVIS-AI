@@ -583,6 +583,33 @@ try:
 
     current_side = get_signal_side(signal)
 
+    # Independent confirmation safety checks
+    buy_confirmed = (
+        signal in ("BUY", "STRONG BUY")
+        and ema9_value is not None
+        and ema21_value is not None
+        and ema9_value > ema21_value
+        and rsi_value is not None
+        and rsi_value > 50
+        and macd_value is not None
+        and macd_signal_value is not None
+        and macd_value > macd_signal_value
+    )
+
+    sell_confirmed = (
+        signal in ("SELL", "STRONG SELL")
+        and ema9_value is not None
+        and ema21_value is not None
+        and ema9_value < ema21_value
+        and rsi_value is not None
+        and rsi_value < 50
+        and macd_value is not None
+        and macd_signal_value is not None
+        and macd_value < macd_signal_value
+    )
+
+    signal_confirmed = buy_confirmed or sell_confirmed
+
     previous_signal = market_state["last_signal"]
 
     signal_changed = signal != previous_signal
@@ -694,6 +721,7 @@ try:
         setup_is_available
         and not setup_completed_this_run
         and new_direction_signal
+        and signal_confirmed
         and entry_price is not None
         and atr_value is not None
         and atr_value > 0
@@ -1419,8 +1447,8 @@ try:
             st.caption(str(reason))
             st.divider()
             st.markdown("**\u26A1 JARVIS TRADE DECISION**")
-            is_buy = signal in ("BUY", "STRONG BUY")
-            is_sell = signal in ("SELL", "STRONG SELL")
+            is_buy = buy_confirmed
+            is_sell = sell_confirmed
 
             if is_buy:
                 st.success("BUY NOW - PAPER ANALYSIS")
