@@ -19,7 +19,7 @@ from news_sources import get_market_news
 # ==========================================
 st.set_page_config(
     page_title="JARVIS AI Trading Terminal",
-    page_icon="ðŸ¤–",
+    page_icon="🤖",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -242,22 +242,22 @@ st_autorefresh(interval=15 * 1000, key="jarvis_auto_refresh")
 head_left, head_right = st.columns([3, 1])
 
 with head_left:
-    st.title("ðŸ¤– JARVIS AI TRADING TERMINAL")
-    st.caption("NIFTY 50  â€¢  BANK NIFTY  â€¢  SENSEX  |  TECHNICAL MARKET INTELLIGENCE")
+    st.title("🤖 JARVIS AI TRADING TERMINAL")
+    st.caption("NIFTY 50  •  BANK NIFTY  •  SENSEX  |  TECHNICAL MARKET INTELLIGENCE")
 
 with head_right:
     st.markdown(
-        "<div style='text-align:right;padding-top:12px;color:#34d399;font-weight:800'>â— PAPER ANALYSIS MODE</div>",
+        "<div style='text-align:right;padding-top:12px;color:#34d399;font-weight:800'>PAPER ANALYSIS MODE</div>",
         unsafe_allow_html=True
     )
 
-st.warning("ANALYSIS MODE ONLY â€” No real Buy/Sell orders will be placed.")
+st.warning("ANALYSIS MODE ONLY — No real Buy/Sell orders will be placed.")
 
 
 # ==========================================
 # SIDEBAR CONTROLS
 # ==========================================
-st.sidebar.header("ðŸ¤– JARVIS CONTROLS")
+st.sidebar.header("🤖 JARVIS CONTROLS")
 
 selected_market = st.sidebar.selectbox(
     "Select Your Market",
@@ -272,7 +272,7 @@ st.sidebar.selectbox(
     disabled=True
 )
 
-refresh = st.sidebar.button("ðŸ”„ Refresh Market Data")
+refresh = st.sidebar.button("🔄 Refresh Market Data")
 
 
 with st.sidebar.expander("MACD SETTINGS", expanded=True):
@@ -322,7 +322,7 @@ with st.sidebar.expander("VOICE ALERT TEST"):
             async def _voice_test():
 
                 comm = edge_tts.Communicate(
-                    "à°¬à±ˆ à°•à°¨à±à°«à°°à±à°®à± à°¸à°¿à°—à±à°¨à°²à± à°µà°šà±à°šà°¿à°‚à°¦à°¿. à°‡à°¦à°¿ à°ªà±‡à°ªà°°à± à°…à°¨à°¾à°²à°¿à°¸à°¿à°¸à± à°®à°¾à°¤à±à°°à°®à±‡. à°®à±€ à°Ÿà±à°°à±‡à°¡à°¿à°‚à°—à± à°ªà±à°²à°¾à°¨à±â€Œà°¨à± à°šà±†à°•à± à°šà±‡à°¯à°‚à°¡à°¿.",
+                    "\u0C08\u0C26\u0C3F \u0C1C\u0C3E\u0C30\u0C4D\u0C35\u0C3F\u0C38\u0C4D \u0C24\u0C46\u0C32\u0C41\u0C17\u0C41 \u0C35\u0C3E\u0C2F\u0C3F\u0C38\u0C4D \u0C2A\u0C30\u0C40\u0C15\u0C4D\u0C37. \u0C2E\u0C40 \u0C1F\u0C4D\u0C30\u0C47\u0C21\u0C3F\u0C02\u0C17\u0C4D \u0C28\u0C3F\u0C30\u0C4D\u0C23\u0C2F\u0C3E\u0C32\u0C28\u0C41 \u0C1C\u0C3E\u0C17\u0C4D\u0C30\u0C24\u0C4D\u0C24\u0C17\u0C3E \u0C2A\u0C30\u0C3F\u0C36\u0C40\u0C32\u0C3F\u0C02\u0C1A\u0C02\u0C21\u0C3F.",
                     voice="te-IN-ShrutiNeural",
                     rate="-5%",
                     volume="+0%",
@@ -635,9 +635,7 @@ try:
                 setup["status"] = "BOTH LEVELS TOUCHED"
 
                 alert_message = (
-                    "à°Ÿà°¾à°°à±à°—à±†à°Ÿà± à°®à°°à°¿à°¯à± à°¸à±à°Ÿà°¾à°ªà± à°²à°¾à°¸à± à°°à±†à°‚à°¡à±‚ à°¤à°¾à°•à°¾à°¯à°¿. "
-                    "à°à°¦à°¿ à°®à±à°‚à°¦à±à°—à°¾ à°¤à°¾à°•à°¿à°‚à°¦à±‹ à°¨à°¿à°°à±à°§à°¾à°°à°¿à°‚à°šà°²à±‡à°®à±. "
-                    "à°¦à°¯à°šà±‡à°¸à°¿ à°šà±†à°•à± à°šà±‡à°¯à°‚à°¡à°¿."
+                    "టార్గెట్ మరియు స్టాప్ లాస్ రెండూ తాకాయి. ఏది ముందుగా తాకిందో నిర్ధారించలేము. దయచేసి చార్ట్ను పరిశీలించండి."
                 )
 
             elif target_hit:
@@ -645,8 +643,7 @@ try:
                 setup["status"] = "TARGET HIT"
 
                 alert_message = (
-                    "à°Ÿà°¾à°°à±à°—à±†à°Ÿà± à°¹à°¿à°Ÿà± à°…à°¯à°¿à°‚à°¦à°¿. "
-                    "à°¦à°¯à°šà±‡à°¸à°¿ à°®à±€ à°ªà±Šà°œà°¿à°·à°¨à± à°šà±†à°•à± à°šà±‡à°¯à°‚à°¡à°¿."
+                    "టార్గెట్ హిట్ అయింది. దయచేసి మీ పొజిషన్ను చెక్ చేయండి."
                 )
 
             elif stop_hit:
@@ -654,8 +651,7 @@ try:
                 setup["status"] = "STOP LOSS HIT"
 
                 alert_message = (
-                    "à°¸à±à°Ÿà°¾à°ªà± à°²à°¾à°¸à± à°¹à°¿à°Ÿà± à°…à°¯à°¿à°‚à°¦à°¿. "
-                    "à°¦à°¯à°šà±‡à°¸à°¿ à°®à±€ à°ªà±Šà°œà°¿à°·à°¨à± à°šà±†à°•à± à°šà±‡à°¯à°‚à°¡à°¿."
+                    "స్టాప్ లాస్ హిట్ అయింది. దయచేసి మీ పొజిషన్ను చెక్ చేయండి."
                 )
 
 
@@ -736,28 +732,19 @@ try:
     voice_messages = {
 
         "STRONG BUY":
-            "à°¸à±à°Ÿà±à°°à°¾à°‚à°—à± à°¬à±ˆ à°¸à°¿à°—à±à°¨à°²à± à°µà°šà±à°šà°¿à°‚à°¦à°¿. "
-            "à°‡à°¦à°¿ à°µà°¿à°¶à±à°²à±‡à°·à°£ à°®à°¾à°¤à±à°°à°®à±‡. "
-            "à°®à±€ à°°à°¿à°¸à±à°•à± à°ªà±à°²à°¾à°¨à±â€Œà°¨à± à°šà±†à°•à± à°šà±‡à°¯à°‚à°¡à°¿.",
+            "\u0c2c\u0c32\u0c2e\u0c48\u0c28 \u0c15\u0c4a\u0c28\u0c41\u0c17\u0c4b\u0c32\u0c41 \u0c38\u0c3f\u0c17\u0c4d\u0c28\u0c32\u0c4d \u0c35\u0c1a\u0c4d\u0c1a\u0c3f\u0c02\u0c26\u0c3f. \u0c07\u0c26\u0c3f \u0c35\u0c3f\u0c36\u0c4d\u0c32\u0c47\u0c37\u0c23 \u0c2e\u0c3e\u0c24\u0c4d\u0c30\u0c2e\u0c47. \u0c2e\u0c40 \u0c30\u0c3f\u0c38\u0c4d\u0c15\u0c4d \u0c2a\u0c4d\u0c32\u0c3e\u0c28\u0c4d\u0c28\u0c41 \u0c1a\u0c46\u0c15\u0c4d \u0c1a\u0c47\u0c38\u0c3f \u0c28\u0c3f\u0c30\u0c4d\u0c23\u0c2f\u0c02 \u0c24\u0c40\u0c38\u0c41\u0c15\u0c4b\u0c02\u0c21\u0c3f.",
 
         "BUY":
-            "à°¬à±ˆ à°•à°¨à±à°«à°°à±à°®à± à°¸à°¿à°—à±à°¨à°²à± à°µà°šà±à°šà°¿à°‚à°¦à°¿. "
-            "à°‡à°¦à°¿ à°µà°¿à°¶à±à°²à±‡à°·à°£ à°®à°¾à°¤à±à°°à°®à±‡. "
-            "à°®à±€ à°°à°¿à°¸à±à°•à± à°ªà±à°²à°¾à°¨à±â€Œà°¨à± à°šà±†à°•à± à°šà±‡à°¯à°‚à°¡à°¿.",
+            "\u0c15\u0c4a\u0c28\u0c41\u0c17\u0c4b\u0c32\u0c41 \u0c38\u0c3f\u0c17\u0c4d\u0c28\u0c32\u0c4d \u0c35\u0c1a\u0c4d\u0c1a\u0c3f\u0c02\u0c26\u0c3f. \u0c07\u0c26\u0c3f \u0c35\u0c3f\u0c36\u0c4d\u0c32\u0c47\u0c37\u0c23 \u0c2e\u0c3e\u0c24\u0c4d\u0c30\u0c2e\u0c47. \u0c2e\u0c40 \u0c30\u0c3f\u0c38\u0c4d\u0c15\u0c4d \u0c2a\u0c4d\u0c32\u0c3e\u0c28\u0c4d\u0c28\u0c41 \u0c1a\u0c46\u0c15\u0c4d \u0c1a\u0c47\u0c38\u0c3f \u0c28\u0c3f\u0c30\u0c4d\u0c23\u0c2f\u0c02 \u0c24\u0c40\u0c38\u0c41\u0c15\u0c4b\u0c02\u0c21\u0c3f.",
 
         "STRONG SELL":
-            "à°¸à±à°Ÿà±à°°à°¾à°‚à°—à± à°¸à±†à°²à± à°¸à°¿à°—à±à°¨à°²à± à°µà°šà±à°šà°¿à°‚à°¦à°¿. "
-            "à°‡à°¦à°¿ à°µà°¿à°¶à±à°²à±‡à°·à°£ à°®à°¾à°¤à±à°°à°®à±‡. "
-            "à°®à±€ à°°à°¿à°¸à±à°•à± à°ªà±à°²à°¾à°¨à±â€Œà°¨à± à°šà±†à°•à± à°šà±‡à°¯à°‚à°¡à°¿.",
+            "\u0c2c\u0c32\u0c2e\u0c48\u0c28 \u0c05\u0c2e\u0c4d\u0c2e\u0c15\u0c02 \u0c38\u0c3f\u0c17\u0c4d\u0c28\u0c32\u0c4d \u0c35\u0c1a\u0c4d\u0c1a\u0c3f\u0c02\u0c26\u0c3f. \u0c07\u0c26\u0c3f \u0c35\u0c3f\u0c36\u0c4d\u0c32\u0c47\u0c37\u0c23 \u0c2e\u0c3e\u0c24\u0c4d\u0c30\u0c2e\u0c47. \u0c2e\u0c40 \u0c30\u0c3f\u0c38\u0c4d\u0c15\u0c4d \u0c2a\u0c4d\u0c32\u0c3e\u0c28\u0c4d\u0c28\u0c41 \u0c1a\u0c46\u0c15\u0c4d \u0c1a\u0c47\u0c38\u0c3f \u0c28\u0c3f\u0c30\u0c4d\u0c23\u0c2f\u0c02 \u0c24\u0c40\u0c38\u0c41\u0c15\u0c4b\u0c02\u0c21\u0c3f.",
 
         "SELL":
-            "à°¸à±†à°²à± à°•à°¨à±à°«à°°à±à°®à± à°¸à°¿à°—à±à°¨à°²à± à°µà°šà±à°šà°¿à°‚à°¦à°¿. "
-            "à°‡à°¦à°¿ à°µà°¿à°¶à±à°²à±‡à°·à°£ à°®à°¾à°¤à±à°°à°®à±‡. "
-            "à°®à±€ à°°à°¿à°¸à±à°•à± à°ªà±à°²à°¾à°¨à±â€Œà°¨à± à°šà±†à°•à± à°šà±‡à°¯à°‚à°¡à°¿.",
+            "\u0c05\u0c2e\u0c4d\u0c2e\u0c15\u0c02 \u0c38\u0c3f\u0c17\u0c4d\u0c28\u0c32\u0c4d \u0c35\u0c1a\u0c4d\u0c1a\u0c3f\u0c02\u0c26\u0c3f. \u0c07\u0c26\u0c3f \u0c35\u0c3f\u0c36\u0c4d\u0c32\u0c47\u0c37\u0c23 \u0c2e\u0c3e\u0c24\u0c4d\u0c30\u0c2e\u0c47. \u0c2e\u0c40 \u0c30\u0c3f\u0c38\u0c4d\u0c15\u0c4d \u0c2a\u0c4d\u0c32\u0c3e\u0c28\u0c4d\u0c28\u0c41 \u0c1a\u0c46\u0c15\u0c4d \u0c1a\u0c47\u0c38\u0c3f \u0c28\u0c3f\u0c30\u0c4d\u0c23\u0c2f\u0c02 \u0c24\u0c40\u0c38\u0c41\u0c15\u0c4b\u0c02\u0c21\u0c3f.",
 
         "WAIT":
-            "à°ªà±à°°à°¸à±à°¤à±à°¤à°‚ à°µà±†à°¯à°¿à°Ÿà± à°šà±‡à°¯à°‚à°¡à°¿. "
-            "à°¸à±à°ªà°·à±à°Ÿà°®à±ˆà°¨ à°¸à°¿à°—à±à°¨à°²à± à°²à±‡à°¦à±."
+            "\u0c2a\u0c4d\u0c30\u0c38\u0c4d\u0c24\u0c41\u0c24\u0c02 \u0c35\u0c47\u0c1a\u0c3f \u0c09\u0c02\u0c21\u0c02\u0c21\u0c3f. \u0c38\u0c4d\u0c2a\u0c37\u0c4d\u0c1f\u0c2e\u0c48\u0c28 \u0c38\u0c3f\u0c17\u0c4d\u0c28\u0c32\u0c4d \u0c32\u0c47\u0c26\u0c41."
     }
 
 
@@ -918,11 +905,11 @@ try:
                     metric_d.metric("MACD", f"{market_macd:.2f}")
 
                     signal_icons = {
-                        "STRONG BUY": "??",
-                        "BUY": "??",
-                        "STRONG SELL": "??",
-                        "SELL": "??",
-                        "WAIT": "??"
+                        "STRONG BUY": "\U0001F7E2",
+                        "BUY": "\U0001F7E9",
+                        "STRONG SELL": "\U0001F534",
+                        "SELL": "\U0001F7E5",
+                        "WAIT": "\U0001F7E1"
                     }
 
                     st.divider()
@@ -956,7 +943,7 @@ try:
 
         st.dataframe(
             history_df,
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
             height=150
         )
@@ -1075,8 +1062,15 @@ try:
                 current_rank = index
                 previous_score = item["score"]
 
+            rank_medals = {
+                1: "\U0001F947",
+                2: "\U0001F948",
+                3: "\U0001F949"
+            }
+            rank_icon = rank_medals.get(current_rank, f"#{current_rank}")
+
             st.write(
-                f"Rank {current_rank} ? {item['market']}: "
+                f"{rank_icon} Rank {current_rank} | {item['market']}: "
                 f"{item['signal']} | Score: {item['score']} | "
                 f"RSI: {item['rsi']:.2f}"
             )
@@ -1183,10 +1177,10 @@ try:
     # ======================================
     with chart_panel:
 
-        st.markdown("**ðŸ“ˆ LIVE MARKET CHART**")
+        st.markdown("**\U0001F4C8 LIVE MARKET CHART**")
 
         st.caption(
-            "5-minute Yahoo Finance candles â€¢ Dashboard refresh: 15 seconds"
+            "5-minute Yahoo Finance candles \u2022 Dashboard refresh: 15 seconds"
         )
 
         chart_df = df.tail(100).copy()
@@ -1198,9 +1192,9 @@ try:
             vertical_spacing=0.035,
             row_heights=[0.62, 0.17, 0.21],
             subplot_titles=(
-                "PRICE â€¢ EMA 9 â€¢ EMA 21 â€¢ VWAP",
+                "PRICE • EMA 9 • EMA 21 • VWAP",
                 "RSI (14)",
-                "MACD â€¢ SIGNAL â€¢ HISTOGRAM"
+                "MACD • SIGNAL • HISTOGRAM"
             ),
         )
 
@@ -1374,7 +1368,7 @@ try:
 
         st.plotly_chart(
             fig,
-            use_container_width=True,
+            width="stretch",
             config={
                 "displayModeBar": True,
                 "scrollZoom": True
@@ -1389,14 +1383,14 @@ try:
 
         with st.container(border=True):
 
-            st.markdown("**ðŸ¤– JARVIS SIGNAL**")
+            st.markdown("**\U0001F916 JARVIS SIGNAL**")
 
             signal_icon = {
-                "STRONG BUY": "ðŸŸ¢",
-                "BUY": "ðŸŸ©",
-                "STRONG SELL": "ðŸ”´",
-                "SELL": "ðŸŸ¥",
-                "WAIT": "ðŸŸ¡"
+                "STRONG BUY": "\U0001F7E2",
+                "BUY": "\U0001F7E9",
+                "STRONG SELL": "\U0001F534",
+                "SELL": "\U0001F7E5",
+                "WAIT": "\U0001F7E1"
             }
 
             if signal == "STRONG BUY":
@@ -1424,7 +1418,7 @@ try:
 
             st.caption(str(reason))
             st.divider()
-            st.markdown("**âš¡ JARVIS TRADE DECISION**")
+            st.markdown("**\u26A1 JARVIS TRADE DECISION**")
             is_buy = signal in ("BUY", "STRONG BUY")
             is_sell = signal in ("SELL", "STRONG SELL")
 
@@ -1468,7 +1462,7 @@ try:
 
             st.divider()
 
-            st.markdown("**ðŸŽ¯ PAPER SETUP**")
+            st.markdown("**🎯 PAPER SETUP**")
 
             if setup is not None:
 
@@ -1495,11 +1489,11 @@ try:
 
                 elif setup["status"] == "TARGET HIT":
 
-                    st.success("ðŸŽ¯ TARGET HIT")
+                    st.success("🎯 TARGET HIT")
 
                 elif setup["status"] == "STOP LOSS HIT":
 
-                    st.error("ðŸ›‘ STOP LOSS HIT")
+                    st.error("🛑 STOP LOSS HIT")
 
                 elif setup["status"] == "BOTH LEVELS TOUCHED":
 
@@ -1543,7 +1537,7 @@ try:
 
         with st.container(border=True):
 
-            st.markdown("**ðŸ“° MARKET NEWS & UPDATES**")
+            st.markdown("**📰 MARKET NEWS & UPDATES**")
 
             try:
 
@@ -1620,7 +1614,7 @@ try:
 
         with st.container(border=True):
 
-            st.markdown("**ðŸ§¾ LATEST MARKET DATA**")
+            st.markdown("**🧾 LATEST MARKET DATA**")
 
             if "Volume" in df.columns:
 
@@ -1653,13 +1647,13 @@ try:
 
             st.dataframe(
                 df[display_cols].tail(8),
-                use_container_width=True,
+                width="stretch",
                 height=300
             )
 
 
     st.caption(
-        "JARVIS AI Trading â€” Analysis Mode Only. "
+        "JARVIS AI Trading — Analysis Mode Only. "
         "Yahoo data refreshes every 15 seconds during available data periods; "
         "this is not tick-by-tick WebSocket streaming."
     )
