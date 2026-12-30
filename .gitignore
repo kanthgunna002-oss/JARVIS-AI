@@ -4,3 +4,10 @@ __pycache__/
 *.pyc
 *.pyo
 .streamlit/secrets.toml
+# Local backup files
+*.backup*
+app_backup_*.py
+app_voice_only_backup.py
+fix_emoji_retry.py
+telugu_voice_check.mp3
+voice_check.mp3
