@@ -1,12 +1,6 @@
 from groww_client import GrowwClient
 # -*- coding: utf-8 -*-
 import asyncio
-import os
-import sqlite3
-import psycopg
-from psycopg.rows import dict_row
-from pathlib import Path
-from datetime import datetime
 import streamlit as st
 import pandas as pd
 import plotly.graph_objects as go
@@ -18,137 +12,6 @@ from market_data import get_market_data, MARKETS
 from indicators import calculate_indicators
 from signals import generate_signal
 from news_sources import get_market_news
-
-
-# ==========================================
-# JARVIS PAPER TRADE DATABASE
-# Local: SQLite | Render: Neon PostgreSQL
-# ==========================================
-PAPER_DB_PATH = Path(__file__).resolve().parent / "jarvis_paper_trades.db"
-DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
-
-
-def get_paper_db_connection():
-    if DATABASE_URL:
-        return psycopg.connect(DATABASE_URL, row_factory=dict_row), True
-
-    conn = sqlite3.connect(PAPER_DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn, False
-
-
-def init_paper_trade_db():
-    conn, use_postgres = get_paper_db_connection()
-    try:
-        if use_postgres:
-            conn.execute("""
-                CREATE TABLE IF NOT EXISTS paper_trades (
-                    id BIGSERIAL PRIMARY KEY,
-                    trade_key TEXT NOT NULL UNIQUE,
-                    market TEXT NOT NULL,
-                    side TEXT NOT NULL,
-                    entry DOUBLE PRECISION NOT NULL,
-                    "exit" DOUBLE PRECISION,
-                    pnl_points DOUBLE PRECISION,
-                    status TEXT NOT NULL,
-                    candle TEXT,
-                    created_at TEXT NOT NULL
-                )
-            """)
-        else:
-            conn.execute("""
-                CREATE TABLE IF NOT EXISTS paper_trades (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    trade_key TEXT NOT NULL UNIQUE,
-                    market TEXT NOT NULL,
-                    side TEXT NOT NULL,
-                    entry REAL NOT NULL,
-                    "exit" REAL,
-                    pnl_points REAL,
-                    status TEXT NOT NULL,
-                    candle TEXT,
-                    created_at TEXT NOT NULL
-                )
-            """)
-        conn.commit()
-    finally:
-        conn.close()
-
-
-def save_paper_trade(trade):
-    trade_key = "|".join([
-        str(trade["market"]),
-        str(trade["side"]),
-        f'{float(trade["entry"]):.8f}',
-        str(trade["status"]),
-        str(trade["candle"]),
-    ])
-
-    created_at = (
-        trade.get("created_at")
-        or datetime.now().astimezone().isoformat(timespec="seconds")
-    )
-
-    conn, use_postgres = get_paper_db_connection()
-    try:
-        if use_postgres:
-            cursor = conn.execute("""
-                INSERT INTO paper_trades
-                (trade_key, market, side, entry, "exit", pnl_points,
-                 status, candle, created_at)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-                ON CONFLICT (trade_key) DO NOTHING
-            """, (
-                trade_key,
-                trade["market"],
-                trade["side"],
-                float(trade["entry"]),
-                trade["exit"],
-                trade["pnl_points"],
-                trade["status"],
-                str(trade["candle"]),
-                created_at,
-            ))
-        else:
-            cursor = conn.execute("""
-                INSERT OR IGNORE INTO paper_trades
-                (trade_key, market, side, entry, "exit", pnl_points,
-                 status, candle, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """, (
-                trade_key,
-                trade["market"],
-                trade["side"],
-                float(trade["entry"]),
-                trade["exit"],
-                trade["pnl_points"],
-                trade["status"],
-                str(trade["candle"]),
-                created_at,
-            ))
-
-        conn.commit()
-        return cursor.rowcount == 1
-    finally:
-        conn.close()
-
-
-def load_paper_trade_history():
-    conn, use_postgres = get_paper_db_connection()
-    try:
-        rows = conn.execute("""
-            SELECT market, side, entry, "exit", pnl_points,
-                   status, candle, created_at
-            FROM paper_trades
-            ORDER BY id ASC
-        """).fetchall()
-
-        return [dict(row) for row in rows]
-    finally:
-        conn.close()
-
-
-init_paper_trade_db()
 
 
 # ==========================================
@@ -384,7 +247,7 @@ with head_left:
 
 with head_right:
     st.markdown(
-        "<div style='text-align:right;padding-top:12px;color:#34d399;font-weight:800'>PAPER ANALYSIS MODE</div>",
+        "<div style='text-align:right;padding-top:12px;color:#34d399;font-weight:800'>● PAPER ANALYSIS MODE</div>",
         unsafe_allow_html=True
     )
 
@@ -459,7 +322,7 @@ with st.sidebar.expander("VOICE ALERT TEST"):
             async def _voice_test():
 
                 comm = edge_tts.Communicate(
-                    "\u0C08\u0C26\u0C3F \u0C1C\u0C3E\u0C30\u0C4D\u0C35\u0C3F\u0C38\u0C4D \u0C24\u0C46\u0C32\u0C41\u0C17\u0C41 \u0C35\u0C3E\u0C2F\u0C3F\u0C38\u0C4D \u0C2A\u0C30\u0C40\u0C15\u0C4D\u0C37. \u0C2E\u0C40 \u0C1F\u0C4D\u0C30\u0C47\u0C21\u0C3F\u0C02\u0C17\u0C4D \u0C28\u0C3F\u0C30\u0C4D\u0C23\u0C2F\u0C3E\u0C32\u0C28\u0C41 \u0C1C\u0C3E\u0C17\u0C4D\u0C30\u0C24\u0C4D\u0C24\u0C17\u0C3E \u0C2A\u0C30\u0C3F\u0C36\u0C40\u0C32\u0C3F\u0C02\u0C1A\u0C02\u0C21\u0C3F.",
+                    "బై కన్ఫర్మ్ సిగ్నల్ వచ్చింది. ఇది పేపర్ అనాలిసిస్ మాత్రమే. మీ ట్రేడింగ్ ప్లాన్‌ను చెక్ చేయండి.",
                     voice="te-IN-ShrutiNeural",
                     rate="-5%",
                     volume="+0%",
@@ -507,10 +370,6 @@ market_state = st.session_state.jarvis_market_states[selected_symbol]
 # JARVIS MULTI-MARKET SIGNAL HISTORY
 if "jarvis_signal_history" not in st.session_state:
     st.session_state.jarvis_signal_history = []
-
-# JARVIS PAPER TRADE P/L HISTORY
-if "jarvis_paper_trade_history" not in st.session_state:
-    st.session_state.jarvis_paper_trade_history = load_paper_trade_history()
 
 if "jarvis_last_market_signals" not in st.session_state:
     st.session_state.jarvis_last_market_signals = {}
@@ -724,33 +583,6 @@ try:
 
     current_side = get_signal_side(signal)
 
-    # Independent confirmation safety checks
-    buy_confirmed = (
-        signal in ("BUY", "STRONG BUY")
-        and ema9_value is not None
-        and ema21_value is not None
-        and ema9_value > ema21_value
-        and rsi_value is not None
-        and rsi_value > 50
-        and macd_value is not None
-        and macd_signal_value is not None
-        and macd_value > macd_signal_value
-    )
-
-    sell_confirmed = (
-        signal in ("SELL", "STRONG SELL")
-        and ema9_value is not None
-        and ema21_value is not None
-        and ema9_value < ema21_value
-        and rsi_value is not None
-        and rsi_value < 50
-        and macd_value is not None
-        and macd_signal_value is not None
-        and macd_value < macd_signal_value
-    )
-
-    signal_confirmed = buy_confirmed or sell_confirmed
-
     previous_signal = market_state["last_signal"]
 
     signal_changed = signal != previous_signal
@@ -803,7 +635,9 @@ try:
                 setup["status"] = "BOTH LEVELS TOUCHED"
 
                 alert_message = (
-                    "టార్గెట్ మరియు స్టాప్ లాస్ రెండూ తాకాయి. ఏది ముందుగా తాకిందో నిర్ధారించలేము. దయచేసి చార్ట్ను పరిశీలించండి."
+                    "టార్గెట్ మరియు స్టాప్ లాస్ రెండూ తాకాయి. "
+                    "ఏది ముందుగా తాకిందో నిర్ధారించలేము. "
+                    "దయచేసి చెక్ చేయండి."
                 )
 
             elif target_hit:
@@ -811,7 +645,8 @@ try:
                 setup["status"] = "TARGET HIT"
 
                 alert_message = (
-                    "టార్గెట్ హిట్ అయింది. దయచేసి మీ పొజిషన్ను చెక్ చేయండి."
+                    "టార్గెట్ హిట్ అయింది. "
+                    "దయచేసి మీ పొజిషన్ చెక్ చేయండి."
                 )
 
             elif stop_hit:
@@ -819,45 +654,12 @@ try:
                 setup["status"] = "STOP LOSS HIT"
 
                 alert_message = (
-                    "స్టాప్ లాస్ హిట్ అయింది. దయచేసి మీ పొజిషన్ను చెక్ చేయండి."
+                    "స్టాప్ లాస్ హిట్ అయింది. "
+                    "దయచేసి మీ పొజిషన్ చెక్ చేయండి."
                 )
 
 
-            # Save completed paper trade exactly once
             if alert_message:
-                if setup["status"] == "TARGET HIT":
-                    exit_price = float(setup["target"])
-                    pnl_points = (
-                        exit_price - float(setup["entry"])
-                        if setup["side"] == "BUY"
-                        else float(setup["entry"]) - exit_price
-                    )
-                elif setup["status"] == "STOP LOSS HIT":
-                    exit_price = float(setup["stop"])
-                    pnl_points = (
-                        exit_price - float(setup["entry"])
-                        if setup["side"] == "BUY"
-                        else float(setup["entry"]) - exit_price
-                    )
-                else:
-                    exit_price = None
-                    pnl_points = None
-
-                completed_trade = {
-                    "market": selected_symbol,
-                    "side": setup["side"],
-                    "entry": float(setup["entry"]),
-                    "exit": exit_price,
-                    "pnl_points": pnl_points,
-                    "status": setup["status"],
-                    "candle": current_candle,
-                    "created_at": datetime.now().astimezone().isoformat(timespec="seconds"),
-                }
-
-                if save_paper_trade(completed_trade):
-                    st.session_state.jarvis_paper_trade_history.append(
-                        completed_trade
-                    )
 
                 setup_completed_this_run = True
 
@@ -896,7 +698,6 @@ try:
         setup_is_available
         and not setup_completed_this_run
         and new_direction_signal
-        and signal_confirmed
         and entry_price is not None
         and atr_value is not None
         and atr_value > 0
@@ -935,19 +736,28 @@ try:
     voice_messages = {
 
         "STRONG BUY":
-            "\u0c2c\u0c32\u0c2e\u0c48\u0c28 \u0c15\u0c4a\u0c28\u0c41\u0c17\u0c4b\u0c32\u0c41 \u0c38\u0c3f\u0c17\u0c4d\u0c28\u0c32\u0c4d \u0c35\u0c1a\u0c4d\u0c1a\u0c3f\u0c02\u0c26\u0c3f. \u0c07\u0c26\u0c3f \u0c35\u0c3f\u0c36\u0c4d\u0c32\u0c47\u0c37\u0c23 \u0c2e\u0c3e\u0c24\u0c4d\u0c30\u0c2e\u0c47. \u0c2e\u0c40 \u0c30\u0c3f\u0c38\u0c4d\u0c15\u0c4d \u0c2a\u0c4d\u0c32\u0c3e\u0c28\u0c4d\u0c28\u0c41 \u0c1a\u0c46\u0c15\u0c4d \u0c1a\u0c47\u0c38\u0c3f \u0c28\u0c3f\u0c30\u0c4d\u0c23\u0c2f\u0c02 \u0c24\u0c40\u0c38\u0c41\u0c15\u0c4b\u0c02\u0c21\u0c3f.",
+            "స్ట్రాంగ్ బై సిగ్నల్ వచ్చింది. "
+            "ఇది విశ్లేషణ మాత్రమే. "
+            "మీ రిస్క్ ప్లాన్‌ను చెక్ చేయండి.",
 
         "BUY":
-            "\u0c15\u0c4a\u0c28\u0c41\u0c17\u0c4b\u0c32\u0c41 \u0c38\u0c3f\u0c17\u0c4d\u0c28\u0c32\u0c4d \u0c35\u0c1a\u0c4d\u0c1a\u0c3f\u0c02\u0c26\u0c3f. \u0c07\u0c26\u0c3f \u0c35\u0c3f\u0c36\u0c4d\u0c32\u0c47\u0c37\u0c23 \u0c2e\u0c3e\u0c24\u0c4d\u0c30\u0c2e\u0c47. \u0c2e\u0c40 \u0c30\u0c3f\u0c38\u0c4d\u0c15\u0c4d \u0c2a\u0c4d\u0c32\u0c3e\u0c28\u0c4d\u0c28\u0c41 \u0c1a\u0c46\u0c15\u0c4d \u0c1a\u0c47\u0c38\u0c3f \u0c28\u0c3f\u0c30\u0c4d\u0c23\u0c2f\u0c02 \u0c24\u0c40\u0c38\u0c41\u0c15\u0c4b\u0c02\u0c21\u0c3f.",
+            "బై కన్ఫర్మ్ సిగ్నల్ వచ్చింది. "
+            "ఇది విశ్లేషణ మాత్రమే. "
+            "మీ రిస్క్ ప్లాన్‌ను చెక్ చేయండి.",
 
         "STRONG SELL":
-            "\u0c2c\u0c32\u0c2e\u0c48\u0c28 \u0c05\u0c2e\u0c4d\u0c2e\u0c15\u0c02 \u0c38\u0c3f\u0c17\u0c4d\u0c28\u0c32\u0c4d \u0c35\u0c1a\u0c4d\u0c1a\u0c3f\u0c02\u0c26\u0c3f. \u0c07\u0c26\u0c3f \u0c35\u0c3f\u0c36\u0c4d\u0c32\u0c47\u0c37\u0c23 \u0c2e\u0c3e\u0c24\u0c4d\u0c30\u0c2e\u0c47. \u0c2e\u0c40 \u0c30\u0c3f\u0c38\u0c4d\u0c15\u0c4d \u0c2a\u0c4d\u0c32\u0c3e\u0c28\u0c4d\u0c28\u0c41 \u0c1a\u0c46\u0c15\u0c4d \u0c1a\u0c47\u0c38\u0c3f \u0c28\u0c3f\u0c30\u0c4d\u0c23\u0c2f\u0c02 \u0c24\u0c40\u0c38\u0c41\u0c15\u0c4b\u0c02\u0c21\u0c3f.",
+            "స్ట్రాంగ్ సెల్ సిగ్నల్ వచ్చింది. "
+            "ఇది విశ్లేషణ మాత్రమే. "
+            "మీ రిస్క్ ప్లాన్‌ను చెక్ చేయండి.",
 
         "SELL":
-            "\u0c05\u0c2e\u0c4d\u0c2e\u0c15\u0c02 \u0c38\u0c3f\u0c17\u0c4d\u0c28\u0c32\u0c4d \u0c35\u0c1a\u0c4d\u0c1a\u0c3f\u0c02\u0c26\u0c3f. \u0c07\u0c26\u0c3f \u0c35\u0c3f\u0c36\u0c4d\u0c32\u0c47\u0c37\u0c23 \u0c2e\u0c3e\u0c24\u0c4d\u0c30\u0c2e\u0c47. \u0c2e\u0c40 \u0c30\u0c3f\u0c38\u0c4d\u0c15\u0c4d \u0c2a\u0c4d\u0c32\u0c3e\u0c28\u0c4d\u0c28\u0c41 \u0c1a\u0c46\u0c15\u0c4d \u0c1a\u0c47\u0c38\u0c3f \u0c28\u0c3f\u0c30\u0c4d\u0c23\u0c2f\u0c02 \u0c24\u0c40\u0c38\u0c41\u0c15\u0c4b\u0c02\u0c21\u0c3f.",
+            "సెల్ కన్ఫర్మ్ సిగ్నల్ వచ్చింది. "
+            "ఇది విశ్లేషణ మాత్రమే. "
+            "మీ రిస్క్ ప్లాన్‌ను చెక్ చేయండి.",
 
         "WAIT":
-            "\u0c2a\u0c4d\u0c30\u0c38\u0c4d\u0c24\u0c41\u0c24\u0c02 \u0c35\u0c47\u0c1a\u0c3f \u0c09\u0c02\u0c21\u0c02\u0c21\u0c3f. \u0c38\u0c4d\u0c2a\u0c37\u0c4d\u0c1f\u0c2e\u0c48\u0c28 \u0c38\u0c3f\u0c17\u0c4d\u0c28\u0c32\u0c4d \u0c32\u0c47\u0c26\u0c41."
+            "ప్రస్తుతం వెయిట్ చేయండి. "
+            "స్పష్టమైన సిగ్నల్ లేదు."
     }
 
 
@@ -1108,11 +918,11 @@ try:
                     metric_d.metric("MACD", f"{market_macd:.2f}")
 
                     signal_icons = {
-                        "STRONG BUY": "\U0001F7E2",
-                        "BUY": "\U0001F7E9",
-                        "STRONG SELL": "\U0001F534",
-                        "SELL": "\U0001F7E5",
-                        "WAIT": "\U0001F7E1"
+                        "STRONG BUY": "??",
+                        "BUY": "??",
+                        "STRONG SELL": "??",
+                        "SELL": "??",
+                        "WAIT": "??"
                     }
 
                     st.divider()
@@ -1146,7 +956,7 @@ try:
 
         st.dataframe(
             history_df,
-            width="stretch",
+            use_container_width=True,
             hide_index=True,
             height=150
         )
@@ -1265,15 +1075,8 @@ try:
                 current_rank = index
                 previous_score = item["score"]
 
-            rank_medals = {
-                1: "\U0001F947",
-                2: "\U0001F948",
-                3: "\U0001F949"
-            }
-            rank_icon = rank_medals.get(current_rank, f"#{current_rank}")
-
             st.write(
-                f"{rank_icon} Rank {current_rank} | {item['market']}: "
+                f"Rank {current_rank} ? {item['market']}: "
                 f"{item['signal']} | Score: {item['score']} | "
                 f"RSI: {item['rsi']:.2f}"
             )
@@ -1380,10 +1183,10 @@ try:
     # ======================================
     with chart_panel:
 
-        st.markdown("**\U0001F4C8 LIVE MARKET CHART**")
+        st.markdown("**📈 LIVE MARKET CHART**")
 
         st.caption(
-            "5-minute Yahoo Finance candles \u2022 Dashboard refresh: 15 seconds"
+            "5-minute Yahoo Finance candles • Dashboard refresh: 15 seconds"
         )
 
         chart_df = df.tail(100).copy()
@@ -1571,7 +1374,7 @@ try:
 
         st.plotly_chart(
             fig,
-            width="stretch",
+            use_container_width=True,
             config={
                 "displayModeBar": True,
                 "scrollZoom": True
@@ -1586,14 +1389,14 @@ try:
 
         with st.container(border=True):
 
-            st.markdown("**\U0001F916 JARVIS SIGNAL**")
+            st.markdown("**🤖 JARVIS SIGNAL**")
 
             signal_icon = {
-                "STRONG BUY": "\U0001F7E2",
-                "BUY": "\U0001F7E9",
-                "STRONG SELL": "\U0001F534",
-                "SELL": "\U0001F7E5",
-                "WAIT": "\U0001F7E1"
+                "STRONG BUY": "🟢",
+                "BUY": "🟩",
+                "STRONG SELL": "🔴",
+                "SELL": "🟥",
+                "WAIT": "🟡"
             }
 
             if signal == "STRONG BUY":
@@ -1621,9 +1424,9 @@ try:
 
             st.caption(str(reason))
             st.divider()
-            st.markdown("**\u26A1 JARVIS TRADE DECISION**")
-            is_buy = buy_confirmed
-            is_sell = sell_confirmed
+            st.markdown("**⚡ JARVIS TRADE DECISION**")
+            is_buy = signal in ("BUY", "STRONG BUY")
+            is_sell = signal in ("SELL", "STRONG SELL")
 
             if is_buy:
                 st.success("BUY NOW - PAPER ANALYSIS")
@@ -1708,145 +1511,6 @@ try:
 
                 st.info("No active paper setup.")
 
-            # ===========================            # ======================================
-            # JARVIS PAPER TRADING P/L REPORT
-            # ======================================
-            st.divider()
-            st.markdown("## JARVIS PAPER TRADING P/L REPORT")
-
-            history = st.session_state.jarvis_paper_trade_history
-
-            total_trades = len(history)
-            wins = sum(1 for trade in history if trade["status"] == "TARGET HIT")
-            losses = sum(1 for trade in history if trade["status"] == "STOP LOSS HIT")
-            ambiguous = sum(1 for trade in history if trade["status"] == "BOTH LEVELS TOUCHED")
-
-            completed = wins + losses
-            win_rate = (wins / completed * 100) if completed else 0.0
-
-            valid_pnl = [
-                trade["pnl_points"]
-                for trade in history
-                if trade["pnl_points"] is not None
-            ]
-            net_pnl = sum(valid_pnl)
-
-            # Daily report uses the local date stored with each trade
-            today = datetime.now().astimezone().date().isoformat()
-            daily_history = [
-                trade for trade in history
-                if str(trade.get("created_at", ""))[:10] == today
-            ]
-
-            daily_wins = sum(
-                1 for trade in daily_history
-                if trade["status"] == "TARGET HIT"
-            )
-            daily_losses = sum(
-                1 for trade in daily_history
-                if trade["status"] == "STOP LOSS HIT"
-            )
-            daily_ambiguous = sum(
-                1 for trade in daily_history
-                if trade["status"] == "BOTH LEVELS TOUCHED"
-            )
-            daily_completed = daily_wins + daily_losses
-            daily_win_rate = (
-                daily_wins / daily_completed * 100
-                if daily_completed else 0.0
-            )
-            daily_net_pnl = sum(
-                trade["pnl_points"]
-                for trade in daily_history
-                if trade["pnl_points"] is not None
-            )
-
-            st.markdown("### TODAY'S PAPER P/L")
-
-            day1, day2, day3, day4, day5 = st.columns(5)
-            day1.metric("TODAY TRADES", len(daily_history))
-            day2.metric("WINS", daily_wins)
-            day3.metric("LOSSES", daily_losses)
-            day4.metric("WIN RATE", f"{daily_win_rate:.1f}%")
-            day5.metric("DAILY NET P/L", f"{daily_net_pnl:+.2f}")
-
-            if daily_ambiguous:
-                st.warning(
-                    f"{daily_ambiguous} today's trade(s) have ambiguous results "
-                    "and are excluded from P/L."
-                )
-
-            st.markdown("### OVERALL PAPER P/L")
-
-            pnl1, pnl2, pnl3, pnl4, pnl5 = st.columns(5)
-            pnl1.metric("TOTAL TRADES", total_trades)
-            pnl2.metric("WINS", wins)
-            pnl3.metric("LOSSES", losses)
-            pnl4.metric("WIN RATE", f"{win_rate:.1f}%")
-            pnl5.metric("NET P/L (POINTS)", f"{net_pnl:+.2f}")
-
-            if ambiguous:
-                st.warning(
-                    f"{ambiguous} trade(s) have ambiguous results because "
-                    "target and stop loss were touched in the same candle. "
-                    "They are excluded from P/L."
-                )
-
-            report_rows = []
-
-            for trade in reversed(history):
-                report_rows.append({
-                    "DATE/TIME": trade.get("created_at", "N/A"),
-                    "MARKET": trade["market"],
-                    "SIDE": trade["side"],
-                    "ENTRY": round(trade["entry"], 2),
-                    "EXIT": (
-                        round(trade["exit"], 2)
-                        if trade["exit"] is not None else "UNKNOWN"
-                    ),
-                    "P/L POINTS": (
-                        round(trade["pnl_points"], 2)
-                        if trade["pnl_points"] is not None else "N/A"
-                    ),
-                    "STATUS": trade["status"],
-                })
-
-            report_df = pd.DataFrame(
-                report_rows,
-                columns=[
-                    "DATE/TIME", "MARKET", "SIDE", "ENTRY",
-                    "EXIT", "P/L POINTS", "STATUS"
-                ]
-            )
-
-            if history:
-                st.markdown("### COMPLETED PAPER TRADE HISTORY")
-                st.dataframe(
-                    report_df,
-                    hide_index=True,
-                    width="stretch"
-                )
-            else:
-                st.info(
-                    "No completed paper trades yet. History will appear here "
-                    "after target or stop loss is hit."
-                )
-
-            csv_data = report_df.to_csv(index=False).encode("utf-8-sig")
-
-            st.download_button(
-                label="DOWNLOAD PAPER TRADE HISTORY (CSV)",
-                data=csv_data,
-                file_name=f"jarvis_paper_trades_{today}.csv",
-                mime="text/csv",
-                key="jarvis_paper_trade_csv_download"
-            )
-
-            st.caption(
-                "P/L is calculated in index points, not rupees. "
-                "This is paper analysis only. Trade history is stored permanently "
-                "in SQLite locally and Neon PostgreSQL on Render."
-            )
 
             if target_alert_audio:
 
@@ -1989,7 +1653,7 @@ try:
 
             st.dataframe(
                 df[display_cols].tail(8),
-                width="stretch",
+                use_container_width=True,
                 height=300
             )
 
