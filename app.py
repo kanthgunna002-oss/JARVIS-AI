@@ -70,7 +70,7 @@ def save_paper_trade(trade):
             trade["pnl_points"],
             trade["status"],
             str(trade["candle"]),
-            datetime.now().astimezone().isoformat(timespec="seconds"),
+            trade.get("created_at") or datetime.now().astimezone().isoformat(timespec="seconds"),
         ))
         conn.commit()
         return cursor.rowcount == 1
@@ -797,6 +797,7 @@ try:
                     "pnl_points": pnl_points,
                     "status": setup["status"],
                     "candle": current_candle,
+                    "created_at": datetime.now().astimezone().isoformat(timespec="seconds"),
                 }
 
                 if save_paper_trade(completed_trade):
@@ -1737,49 +1738,55 @@ try:
                     "They are excluded from P/L."
                 )
 
+            report_rows = []
+
+            for trade in reversed(history):
+                report_rows.append({
+                    "DATE/TIME": trade.get("created_at", "N/A"),
+                    "MARKET": trade["market"],
+                    "SIDE": trade["side"],
+                    "ENTRY": round(trade["entry"], 2),
+                    "EXIT": (
+                        round(trade["exit"], 2)
+                        if trade["exit"] is not None else "UNKNOWN"
+                    ),
+                    "P/L POINTS": (
+                        round(trade["pnl_points"], 2)
+                        if trade["pnl_points"] is not None else "N/A"
+                    ),
+                    "STATUS": trade["status"],
+                })
+
+            report_df = pd.DataFrame(
+                report_rows,
+                columns=[
+                    "DATE/TIME", "MARKET", "SIDE", "ENTRY",
+                    "EXIT", "P/L POINTS", "STATUS"
+                ]
+            )
+
             if history:
-                report_rows = []
-
-                for trade in reversed(history):
-                    report_rows.append({
-                        "DATE/TIME": trade.get("created_at", "N/A"),
-                        "MARKET": trade["market"],
-                        "SIDE": trade["side"],
-                        "ENTRY": round(trade["entry"], 2),
-                        "EXIT": (
-                            round(trade["exit"], 2)
-                            if trade["exit"] is not None else "UNKNOWN"
-                        ),
-                        "P/L POINTS": (
-                            round(trade["pnl_points"], 2)
-                            if trade["pnl_points"] is not None else "N/A"
-                        ),
-                        "STATUS": trade["status"],
-                    })
-
-                report_df = pd.DataFrame(report_rows)
-
                 st.markdown("### COMPLETED PAPER TRADE HISTORY")
                 st.dataframe(
                     report_df,
                     hide_index=True,
                     width="stretch"
                 )
-
-                csv_data = report_df.to_csv(index=False).encode("utf-8-sig")
-
-                st.download_button(
-                    label="DOWNLOAD PAPER TRADE HISTORY (CSV)",
-                    data=csv_data,
-                    file_name=f"jarvis_paper_trades_{today}.csv",
-                    mime="text/csv",
-                    key="jarvis_paper_trade_csv_download"
-                )
             else:
                 st.info(
                     "No completed paper trades yet. History will appear here "
                     "after target or stop loss is hit."
                 )
+
+            csv_data = report_df.to_csv(index=False).encode("utf-8-sig")
+
+            st.download_button(
+                label="DOWNLOAD PAPER TRADE HISTORY (CSV)",
+                data=csv_data,
+                file_name=f"jarvis_paper_trades_{today}.csv",
+                mime="text/csv",
+                key="jarvis_paper_trade_csv_download"
+            )
 
             st.caption(
                 "P/L is calculated in index points, not rupees. "
