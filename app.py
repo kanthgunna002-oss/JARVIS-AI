@@ -1,7 +1,10 @@
 from groww_client import GrowwClient
 # -*- coding: utf-8 -*-
 import asyncio
+import os
 import sqlite3
+import psycopg
+from psycopg.rows import dict_row
 from pathlib import Path
 from datetime import datetime
 import streamlit as st
@@ -18,28 +21,55 @@ from news_sources import get_market_news
 
 
 # ==========================================
-# JARVIS PERMANENT PAPER TRADE DATABASE
+# JARVIS PAPER TRADE DATABASE
+# Local: SQLite | Render: Neon PostgreSQL
 # ==========================================
 PAPER_DB_PATH = Path(__file__).resolve().parent / "jarvis_paper_trades.db"
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+
+
+def get_paper_db_connection():
+    if DATABASE_URL:
+        return psycopg.connect(DATABASE_URL, row_factory=dict_row), True
+
+    conn = sqlite3.connect(PAPER_DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn, False
 
 
 def init_paper_trade_db():
-    conn = sqlite3.connect(PAPER_DB_PATH)
+    conn, use_postgres = get_paper_db_connection()
     try:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS paper_trades (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                trade_key TEXT NOT NULL UNIQUE,
-                market TEXT NOT NULL,
-                side TEXT NOT NULL,
-                entry REAL NOT NULL,
-                exit REAL,
-                pnl_points REAL,
-                status TEXT NOT NULL,
-                candle TEXT,
-                created_at TEXT NOT NULL
-            )
-        """)
+        if use_postgres:
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS paper_trades (
+                    id BIGSERIAL PRIMARY KEY,
+                    trade_key TEXT NOT NULL UNIQUE,
+                    market TEXT NOT NULL,
+                    side TEXT NOT NULL,
+                    entry DOUBLE PRECISION NOT NULL,
+                    "exit" DOUBLE PRECISION,
+                    pnl_points DOUBLE PRECISION,
+                    status TEXT NOT NULL,
+                    candle TEXT,
+                    created_at TEXT NOT NULL
+                )
+            """)
+        else:
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS paper_trades (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    trade_key TEXT NOT NULL UNIQUE,
+                    market TEXT NOT NULL,
+                    side TEXT NOT NULL,
+                    entry REAL NOT NULL,
+                    "exit" REAL,
+                    pnl_points REAL,
+                    status TEXT NOT NULL,
+                    candle TEXT,
+                    created_at TEXT NOT NULL
+                )
+            """)
         conn.commit()
     finally:
         conn.close()
@@ -54,24 +84,49 @@ def save_paper_trade(trade):
         str(trade["candle"]),
     ])
 
-    conn = sqlite3.connect(PAPER_DB_PATH)
+    created_at = (
+        trade.get("created_at")
+        or datetime.now().astimezone().isoformat(timespec="seconds")
+    )
+
+    conn, use_postgres = get_paper_db_connection()
     try:
-        cursor = conn.execute("""
-            INSERT OR IGNORE INTO paper_trades
-            (trade_key, market, side, entry, exit, pnl_points,
-             status, candle, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (
-            trade_key,
-            trade["market"],
-            trade["side"],
-            float(trade["entry"]),
-            trade["exit"],
-            trade["pnl_points"],
-            trade["status"],
-            str(trade["candle"]),
-            trade.get("created_at") or datetime.now().astimezone().isoformat(timespec="seconds"),
-        ))
+        if use_postgres:
+            cursor = conn.execute("""
+                INSERT INTO paper_trades
+                (trade_key, market, side, entry, "exit", pnl_points,
+                 status, candle, created_at)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (trade_key) DO NOTHING
+            """, (
+                trade_key,
+                trade["market"],
+                trade["side"],
+                float(trade["entry"]),
+                trade["exit"],
+                trade["pnl_points"],
+                trade["status"],
+                str(trade["candle"]),
+                created_at,
+            ))
+        else:
+            cursor = conn.execute("""
+                INSERT OR IGNORE INTO paper_trades
+                (trade_key, market, side, entry, "exit", pnl_points,
+                 status, candle, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                trade_key,
+                trade["market"],
+                trade["side"],
+                float(trade["entry"]),
+                trade["exit"],
+                trade["pnl_points"],
+                trade["status"],
+                str(trade["candle"]),
+                created_at,
+            ))
+
         conn.commit()
         return cursor.rowcount == 1
     finally:
@@ -79,11 +134,10 @@ def save_paper_trade(trade):
 
 
 def load_paper_trade_history():
-    conn = sqlite3.connect(PAPER_DB_PATH)
-    conn.row_factory = sqlite3.Row
+    conn, use_postgres = get_paper_db_connection()
     try:
         rows = conn.execute("""
-            SELECT market, side, entry, exit, pnl_points,
+            SELECT market, side, entry, "exit", pnl_points,
                    status, candle, created_at
             FROM paper_trades
             ORDER BY id ASC

@@ -9,3 +9,5 @@ ta
 yfinance
 feedparser
 pyttsx3
+
+psycopg[binary]

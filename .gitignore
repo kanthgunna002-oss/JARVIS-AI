@@ -16,3 +16,7 @@ app_before_*.py
 
 # Local SQLite paper trade history
 jarvis_paper_trades.db
+
+# Local backup files
+requirements_before_postgresql.txt
+app_before_postgresql.py
