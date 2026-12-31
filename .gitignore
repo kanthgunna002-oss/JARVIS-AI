@@ -13,3 +13,6 @@ telugu_voice_check.mp3
 voice_check.mp3
 
 app_before_*.py
+
+# Local SQLite paper trade history
+jarvis_paper_trades.db

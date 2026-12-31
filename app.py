@@ -1,6 +1,9 @@
 from groww_client import GrowwClient
 # -*- coding: utf-8 -*-
 import asyncio
+import sqlite3
+from pathlib import Path
+from datetime import datetime
 import streamlit as st
 import pandas as pd
 import plotly.graph_objects as go
@@ -12,6 +15,86 @@ from market_data import get_market_data, MARKETS
 from indicators import calculate_indicators
 from signals import generate_signal
 from news_sources import get_market_news
+
+
+# ==========================================
+# JARVIS PERMANENT PAPER TRADE DATABASE
+# ==========================================
+PAPER_DB_PATH = Path(__file__).resolve().parent / "jarvis_paper_trades.db"
+
+
+def init_paper_trade_db():
+    conn = sqlite3.connect(PAPER_DB_PATH)
+    try:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS paper_trades (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                trade_key TEXT NOT NULL UNIQUE,
+                market TEXT NOT NULL,
+                side TEXT NOT NULL,
+                entry REAL NOT NULL,
+                exit REAL,
+                pnl_points REAL,
+                status TEXT NOT NULL,
+                candle TEXT,
+                created_at TEXT NOT NULL
+            )
+        """)
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def save_paper_trade(trade):
+    trade_key = "|".join([
+        str(trade["market"]),
+        str(trade["side"]),
+        f'{float(trade["entry"]):.8f}',
+        str(trade["status"]),
+        str(trade["candle"]),
+    ])
+
+    conn = sqlite3.connect(PAPER_DB_PATH)
+    try:
+        cursor = conn.execute("""
+            INSERT OR IGNORE INTO paper_trades
+            (trade_key, market, side, entry, exit, pnl_points,
+             status, candle, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            trade_key,
+            trade["market"],
+            trade["side"],
+            float(trade["entry"]),
+            trade["exit"],
+            trade["pnl_points"],
+            trade["status"],
+            str(trade["candle"]),
+            datetime.now().astimezone().isoformat(timespec="seconds"),
+        ))
+        conn.commit()
+        return cursor.rowcount == 1
+    finally:
+        conn.close()
+
+
+def load_paper_trade_history():
+    conn = sqlite3.connect(PAPER_DB_PATH)
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute("""
+            SELECT market, side, entry, exit, pnl_points,
+                   status, candle, created_at
+            FROM paper_trades
+            ORDER BY id ASC
+        """).fetchall()
+
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()
+
+
+init_paper_trade_db()
 
 
 # ==========================================
@@ -371,6 +454,10 @@ market_state = st.session_state.jarvis_market_states[selected_symbol]
 if "jarvis_signal_history" not in st.session_state:
     st.session_state.jarvis_signal_history = []
 
+# JARVIS PAPER TRADE P/L HISTORY
+if "jarvis_paper_trade_history" not in st.session_state:
+    st.session_state.jarvis_paper_trade_history = load_paper_trade_history()
+
 if "jarvis_last_market_signals" not in st.session_state:
     st.session_state.jarvis_last_market_signals = {}
 
@@ -682,7 +769,40 @@ try:
                 )
 
 
+            # Save completed paper trade exactly once
             if alert_message:
+                if setup["status"] == "TARGET HIT":
+                    exit_price = float(setup["target"])
+                    pnl_points = (
+                        exit_price - float(setup["entry"])
+                        if setup["side"] == "BUY"
+                        else float(setup["entry"]) - exit_price
+                    )
+                elif setup["status"] == "STOP LOSS HIT":
+                    exit_price = float(setup["stop"])
+                    pnl_points = (
+                        exit_price - float(setup["entry"])
+                        if setup["side"] == "BUY"
+                        else float(setup["entry"]) - exit_price
+                    )
+                else:
+                    exit_price = None
+                    pnl_points = None
+
+                completed_trade = {
+                    "market": selected_symbol,
+                    "side": setup["side"],
+                    "entry": float(setup["entry"]),
+                    "exit": exit_price,
+                    "pnl_points": pnl_points,
+                    "status": setup["status"],
+                    "candle": current_candle,
+                }
+
+                if save_paper_trade(completed_trade):
+                    st.session_state.jarvis_paper_trade_history.append(
+                        completed_trade
+                    )
 
                 setup_completed_this_run = True
 
@@ -1533,6 +1653,139 @@ try:
 
                 st.info("No active paper setup.")
 
+            # ===========================            # ======================================
+            # JARVIS PAPER TRADING P/L REPORT
+            # ======================================
+            st.divider()
+            st.markdown("## JARVIS PAPER TRADING P/L REPORT")
+
+            history = st.session_state.jarvis_paper_trade_history
+
+            total_trades = len(history)
+            wins = sum(1 for trade in history if trade["status"] == "TARGET HIT")
+            losses = sum(1 for trade in history if trade["status"] == "STOP LOSS HIT")
+            ambiguous = sum(1 for trade in history if trade["status"] == "BOTH LEVELS TOUCHED")
+
+            completed = wins + losses
+            win_rate = (wins / completed * 100) if completed else 0.0
+
+            valid_pnl = [
+                trade["pnl_points"]
+                for trade in history
+                if trade["pnl_points"] is not None
+            ]
+            net_pnl = sum(valid_pnl)
+
+            # Daily report uses the local date stored with each trade
+            today = datetime.now().astimezone().date().isoformat()
+            daily_history = [
+                trade for trade in history
+                if str(trade.get("created_at", ""))[:10] == today
+            ]
+
+            daily_wins = sum(
+                1 for trade in daily_history
+                if trade["status"] == "TARGET HIT"
+            )
+            daily_losses = sum(
+                1 for trade in daily_history
+                if trade["status"] == "STOP LOSS HIT"
+            )
+            daily_ambiguous = sum(
+                1 for trade in daily_history
+                if trade["status"] == "BOTH LEVELS TOUCHED"
+            )
+            daily_completed = daily_wins + daily_losses
+            daily_win_rate = (
+                daily_wins / daily_completed * 100
+                if daily_completed else 0.0
+            )
+            daily_net_pnl = sum(
+                trade["pnl_points"]
+                for trade in daily_history
+                if trade["pnl_points"] is not None
+            )
+
+            st.markdown("### TODAY'S PAPER P/L")
+
+            day1, day2, day3, day4, day5 = st.columns(5)
+            day1.metric("TODAY TRADES", len(daily_history))
+            day2.metric("WINS", daily_wins)
+            day3.metric("LOSSES", daily_losses)
+            day4.metric("WIN RATE", f"{daily_win_rate:.1f}%")
+            day5.metric("DAILY NET P/L", f"{daily_net_pnl:+.2f}")
+
+            if daily_ambiguous:
+                st.warning(
+                    f"{daily_ambiguous} today's trade(s) have ambiguous results "
+                    "and are excluded from P/L."
+                )
+
+            st.markdown("### OVERALL PAPER P/L")
+
+            pnl1, pnl2, pnl3, pnl4, pnl5 = st.columns(5)
+            pnl1.metric("TOTAL TRADES", total_trades)
+            pnl2.metric("WINS", wins)
+            pnl3.metric("LOSSES", losses)
+            pnl4.metric("WIN RATE", f"{win_rate:.1f}%")
+            pnl5.metric("NET P/L (POINTS)", f"{net_pnl:+.2f}")
+
+            if ambiguous:
+                st.warning(
+                    f"{ambiguous} trade(s) have ambiguous results because "
+                    "target and stop loss were touched in the same candle. "
+                    "They are excluded from P/L."
+                )
+
+            if history:
+                report_rows = []
+
+                for trade in reversed(history):
+                    report_rows.append({
+                        "DATE/TIME": trade.get("created_at", "N/A"),
+                        "MARKET": trade["market"],
+                        "SIDE": trade["side"],
+                        "ENTRY": round(trade["entry"], 2),
+                        "EXIT": (
+                            round(trade["exit"], 2)
+                            if trade["exit"] is not None else "UNKNOWN"
+                        ),
+                        "P/L POINTS": (
+                            round(trade["pnl_points"], 2)
+                            if trade["pnl_points"] is not None else "N/A"
+                        ),
+                        "STATUS": trade["status"],
+                    })
+
+                report_df = pd.DataFrame(report_rows)
+
+                st.markdown("### COMPLETED PAPER TRADE HISTORY")
+                st.dataframe(
+                    report_df,
+                    hide_index=True,
+                    width="stretch"
+                )
+
+                csv_data = report_df.to_csv(index=False).encode("utf-8-sig")
+
+                st.download_button(
+                    label="DOWNLOAD PAPER TRADE HISTORY (CSV)",
+                    data=csv_data,
+                    file_name=f"jarvis_paper_trades_{today}.csv",
+                    mime="text/csv",
+                    key="jarvis_paper_trade_csv_download"
+                )
+            else:
+                st.info(
+                    "No completed paper trades yet. History will appear here "
+                    "after target or stop loss is hit."
+                )
+
+            st.caption(
+                "P/L is calculated in index points, not rupees. "
+                "This is paper analysis only. Trade history is stored permanently "
+                "in the local SQLite database."
+            )
 
             if target_alert_audio:
 
