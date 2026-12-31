@@ -1191,6 +1191,14 @@ try:
 
         chart_df = df.tail(100).copy()
 
+        st.download_button(
+            label="Download Chart Data CSV",
+            data=chart_df.to_csv(index=True).encode("utf-8-sig"),
+            file_name="JARVIS_market_data.csv",
+            mime="text/csv",
+            key="download_chart_csv",
+        )
+
         fig = make_subplots(
             rows=3,
             cols=1,
