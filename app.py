@@ -1845,7 +1845,7 @@ try:
             st.caption(
                 "P/L is calculated in index points, not rupees. "
                 "This is paper analysis only. Trade history is stored permanently "
-                "in the local SQLite database."
+                "in SQLite locally and Neon PostgreSQL on Render."
             )
 
             if target_alert_audio:
